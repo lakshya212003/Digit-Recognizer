@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>🎨 Digit Draw & Recognize</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="container">
+    <h1>Draw &amp; Recognize</h1>
+    <div class="card">
+      <canvas id="canvas" width="280" height="280"></canvas>
+      <div class="controls">
+        <button id="clearBtn">Clear</button>
+        <button id="predictBtn">Predict</button>
+      </div>
+      <div id="resultBox" class="result-box hidden">
+        <span id="resultText"></span>
+      </div>
+    </div>  <!-- end .card -->
+    <footer class="tagline">Draw → Predict → Amaze</footer>
+  </div>  <!-- end .container -->
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.lineWidth = 15;
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#333";
+
+    let painting = false;
+    canvas.addEventListener("mousedown", () => (painting = true));
+    canvas.addEventListener("mouseup", () => {
+      painting = false;
+      ctx.beginPath();
+    });
+    canvas.addEventListener("mousemove", draw);
+
+    function draw(e) {
+      if (!painting) return;
+      ctx.lineTo(e.offsetX, e.offsetY);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(e.offsetX, e.offsetY);
+    }
+
+    document.getElementById("clearBtn").onclick = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      document.getElementById("resultBox").classList.add("hidden");
+    };
+
+    document.getElementById("predictBtn").onclick = () => {
+      const resultBox = document.getElementById("resultBox");
+      const resultText = document.getElementById("resultText");
+      resultBox.classList.remove("hidden");
+      resultText.textContent = "⏳ Predicting...";
+      const dataURL = canvas.toDataURL("image/png");
+      fetch("/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image: dataURL }),
+      })
+        .then((r) => r.json())
+        .then((data) => {
+          resultText.textContent = `🎯 ${data.prediction}`;
+          // To show confidence, uncomment below:
+          // resultText.textContent += `  (${Math.round(data.confidence * 100)}% sure)`;
+        });
+    };
+  </script>
+</body>
+</html>
+
+
